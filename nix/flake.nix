@@ -14,7 +14,41 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      root = self.sourceInfo.outPath;
+      localRoot = builtins.getEnv "PWD";
+      impure = localRoot != "";
+      root = if impure then localRoot else self.sourceInfo.outPath;
+
+      siteFiles = [
+        "package.json"
+        "pnpm-lock.yaml"
+        "astro.config.mjs"
+        "tsconfig.json"
+        "src"
+        "public"
+      ];
+
+      siteFilter =
+        path: _type:
+        let
+          relative = nixpkgs.lib.removePrefix "${root}/" path;
+        in
+        builtins.elem (builtins.head (nixpkgs.lib.splitString "/" relative)) siteFiles;
+
+      siteSource =
+        if impure then
+          builtins.path {
+            path = root;
+            name = "source";
+            filter = siteFilter;
+          }
+        else if builtins.pathExists "${root}/package.json" then
+          nixpkgs.lib.cleanSourceWith {
+            src = root;
+            name = "source";
+            filter = siteFilter;
+          }
+        else
+          throw "site sources not found: run from the repository root with --impure, e.g. `nix build ./nix --impure`";
 
       mkSite =
         pkgs:
@@ -31,24 +65,7 @@
           pname = "startup-week-lmc${pnameSuffix}";
           version = "0.0.1";
 
-          src = pkgs.lib.cleanSourceWith {
-            src = root;
-            name = "source";
-            filter =
-              path: _type:
-              let
-                relative = pkgs.lib.removePrefix "${root}/" path;
-                top = builtins.head (pkgs.lib.splitString "/" relative);
-              in
-              builtins.elem top [
-                "package.json"
-                "pnpm-lock.yaml"
-                "astro.config.mjs"
-                "tsconfig.json"
-                "src"
-                "public"
-              ];
-          };
+          src = siteSource;
 
           nativeBuildInputs = [
             nodejs

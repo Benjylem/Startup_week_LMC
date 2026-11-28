@@ -18,7 +18,7 @@ rm -f "$flake_file.bak"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-if nix build "path:$PWD?dir=nix#default.pnpmDeps" --no-link 2>"$log"; then
+if nix build ./nix#default.pnpmDeps --impure --no-link 2>"$log"; then
   echo "unexpected: build succeeded with a placeholder hash" >&2
   sed -i.bak "s|$placeholder|$current|" "$flake_file"
   rm -f "$flake_file.bak"

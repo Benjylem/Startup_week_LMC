@@ -106,6 +106,21 @@
               --port "''${PORT:-8080}"
           ''}";
         };
+
+        update-hash = {
+          type = "app";
+          program = pkgs.lib.getExe (
+            pkgs.writeShellApplication {
+              name = "update-hash";
+              runtimeInputs = [
+                pkgs.coreutils
+                pkgs.gnugrep
+                pkgs.gnused
+              ];
+              text = builtins.readFile ./update-hash.sh;
+            }
+          );
+        };
       });
 
       devShells = forAllSystems (pkgs: {

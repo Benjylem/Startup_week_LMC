@@ -30,7 +30,11 @@ nix flake check $"path:(pwd)?dir=nix"
 
 Every push to `main` runs `.github/workflows/deploy.yml` and publishes to GitHub Pages. `.github/workflows/ci.yml` runs the Nix checks on pull requests.
 
-After changing dependencies in `package.json`, rebuild with Nix once and replace the `hash` of `fetchPnpmDeps` in `nix/flake.nix` with the one Nix reports.
+After changing dependencies in `package.json` or `pnpm-lock.yaml`, refresh the `fetchPnpmDeps` hash in `nix/flake.nix` from the repository root:
+
+```nu
+nix run $"path:(pwd)?dir=nix#update-hash"
+```
 
 ## Custom domain
 
